@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>外免切替 路考模拟 · 鴻巣</title>
+    <script type="module" crossorigin src="./assets/index-xV4kLFlJ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D9VVZjkR.css">
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div id="hud" hidden>
+      <div id="instr" class="panel" hidden>
+        <div id="instr-ja"></div>
+        <div id="instr-zh"></div>
+      </div>
+
+      <div id="status" class="panel">
+        <div class="row"><span id="mode-label"></span><span id="score">100</span></div>
+        <div id="progress"><div id="progress-bar"></div></div>
+        <ol id="log"></ol>
+      </div>
+
+      <div id="next" class="panel">
+        <div class="row"><span id="next-title"></span><span id="next-dist"></span></div>
+        <div id="next-hint"></div>
+      </div>
+
+      <div id="dash" class="panel">
+        <span id="blink-l" class="blink">◀</span>
+        <div id="speed-box">
+          <div id="speed">0</div>
+          <div class="unit">km/h</div>
+        </div>
+        <span id="blink-r" class="blink">▶</span>
+        <div id="gear">P</div>
+        <div id="hold" title="停车保持：踩刹车停下后车不会蠕行，踩油门解除">HOLD</div>
+        <div id="limit">40</div>
+      </div>
+
+      <div id="look-ind" hidden></div>
+      <div id="window" hidden>车窗已打开（F 关闭）</div>
+      <div id="toast"></div>
+      <canvas id="minimap" width="240" height="240"></canvas>
+      <div id="keys-hint">H 帮助 · C 切换视角 · Esc 菜单</div>
+    </div>
+
+    <div id="help" class="overlay" hidden>
+      <div class="card">
+        <h2>操作</h2>
+        <table>
+          <tr><td>W / ↑</td><td>油门（按住逐渐加大）</td></tr>
+          <tr><td>S / ↓</td><td>刹车（按住逐渐加大）</td></tr>
+          <tr><td>A D / ← →</td><td>转方向盘（松开后低速时基本不回正，和真车一样）</td></tr>
+          <tr><td>Q / E</td><td>左 / 右转向灯（方向盘回正后自动熄灭）</td></tr>
+          <tr><td>Z / X（按住）</td><td>向左 / 向右回头目视确认（安全确认）</td></tr>
+          <tr><td>F</td><td>开 / 关驾驶席车窗（过道口前要开窗听声音）</td></tr>
+          <tr><td>R</td><td>挂挡：P→D，D⇄R（停车时）。开局在 P 挡，确认完周围再挂 D</td></tr>
+          <tr><td>P</td><td>回到 P 挡</td></tr>
+          <tr><td>—</td><td>停车保持：用刹车停下后车会一直停着（不蠕行），踩油门才起步</td></tr>
+          <tr><td>C</td><td>切换视角：驾驶席 / 车后 / 俯视</td></tr>
+          <tr><td>G</td><td>显示 / 隐藏路面引导箭头</td></tr>
+          <tr><td>M</td><td>小地图 放大 / 全图</td></tr>
+          <tr><td>V</td><td>考官语音 开 / 关</td></tr>
+          <tr><td>Backspace</td><td>回到路线上（练习用）</td></tr>
+          <tr><td>鼠标拖拽</td><td>驾驶席视角下环顾四周</td></tr>
+          <tr><td>手柄</td><td>左摇杆转向 · RT 油门 · LT 刹车 · LB/RB 转向灯 · 右摇杆目视 · Y 换档 · X 车窗</td></tr>
+        </table>
+        <p class="muted">车辆是自动挡，松开油门会有蠕行（クリープ），S 弯和直角弯里靠刹车控制速度。上坡时蠕行撑不住车，松开刹车后不踩油门会往后溜。</p>
+        <p class="credit" style="font-size:12px;opacity:.6;margin:12px 0 8px">
+          车内模型：“2014 Toyota Corolla E180 (with interior)” by
+          <a href="https://sketchfab.com/3d-models/36f95efb0585464cae43a25a3b3392e8" target="_blank" rel="noopener">armoredwave</a>，
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>（已改为右舵并去除标志）
+        </p>
+        <button data-close>关闭（H）</button>
+      </div>
+    </div>
+
+    <div id="menu" class="overlay">
+      <div class="card wide">
+        <div class="eyebrow">外免切替 技能確認 · 路考模拟</div>
+        <h1 id="menu-title">鴻巣 · 普通仮免許</h1>
+        <div class="quality-row">
+          <span>路线</span>
+          <span id="course-buttons" class="course-buttons"></span>
+          <span class="muted">考试当天从三条里指定一条。切换后会重新加载。</span>
+        </div>
+        <p>按照考场路线开一遍，考官会用日语下达指示，和真实考试一样。本路线：<span id="menu-summary"></span></p>
+        <div class="modes">
+          <button class="mode" data-mode="practice">
+            <b>练习模式</b>
+            <span>显示路面引导箭头和操作提示，严重错误（脱轮、闯红灯等）只记录不中止</span>
+          </button>
+          <button class="mode" data-mode="exam">
+            <b>考试模式</b>
+            <span>没有引导箭头，满分 100，扣到 70 以下或出现中止项时当场中止（不合格）</span>
+          </button>
+        </div>
+        <div class="quality-row">
+          <span>画质</span>
+          <button class="quality" data-quality="high">高</button>
+          <button class="quality" data-quality="low">低</button>
+          <span class="muted">开起来卡顿时选“低”：树和灌木减少、树不投影、后视镜降低清晰度和刷新率。切换后会重新加载。</span>
+        </div>
+        <p class="muted">提示：先按 H 看操作说明。扣分项目和分值按警察庁公开的技能試験采点基准（場内試験）设定，判定条件有简化，仅供练习，以考场实际为准。速度指定区间的位置和指示速度（40km/h）没有找到考场公开的资料，是按考生经验暂定的，以当天考官的指示为准。</p>
+      </div>
+    </div>
+
+    <div id="result" class="overlay" hidden>
+      <div class="card wide">
+        <div class="eyebrow" id="result-mode"></div>
+        <h1 id="result-title"></h1>
+        <div id="result-score"></div>
+        <ol id="result-log"></ol>
+        <div class="buttons">
+          <button id="again">再来一次（Enter）</button>
+          <button id="to-menu" class="secondary">返回菜单</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading" class="overlay"><div class="card">正在加载考场…</div></div>
+
+  </body>
+</html>
